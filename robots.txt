@@ -1,0 +1,1 @@
+User-agent: *Allow: /Sitemap: https://adamblack231-ui.github.io/clarity-site/sitemap.xml
