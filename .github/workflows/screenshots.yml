@@ -22,14 +22,14 @@ jobs:
           URL='https://clarity-web-702806309705.europe-west1.run.app/'
           def click(pg, pats):
             for pat in pats:
-              loc=pg.get_by_text(re.compile(pat, re.I))
-              if loc.count():
-                try:
-                  print('clicking', pat)
-                  loc.first.scroll_into_view_if_needed(timeout=3000)
-                  loc.first.click(timeout=3000); return True
-                except Exception as e:
-                  print('failed', pat, str(e)[:160])
+              for loc in [pg.get_by_role('button', name=re.compile(pat, re.I)), pg.get_by_text(re.compile(pat, re.I))]:
+                if loc.count():
+                  try:
+                    print('clicking', pat)
+                    loc.last.scroll_into_view_if_needed(timeout=3000)
+                    loc.last.click(timeout=3000); return True
+                  except Exception as e:
+                    print('failed', pat, str(e)[:160])
             return False
           with sync_playwright() as p:
             b=p.chromium.launch()
@@ -37,12 +37,20 @@ jobs:
             pg.goto(URL, wait_until='networkidle', timeout=60000)
             pg.wait_for_timeout(4000)
             pg.screenshot(path='assets/demo-landing.png')
-            pats=[r'Load a sample week', r'sample', r'Set up our family', r'Skip for now', r'^Skip$', r'Continue', r'Get started', r'WhatsApp groups', r'School emails', r'Explore', r'Not now', r'Later', r'Done', r'Finish', r'Next']
+            pats=[r'Load a sample week', r'sample', r'Set up our family', r'Skip for now', r'^Skip$', r'^Continue', r'Get started', r'WhatsApp groups', r'School emails', r'Explore', r'Not now', r'Later', r'Done', r'Finish', r'Next']
             for step in range(16):
               body=pg.inner_text('body')
               print('STEP', step, body[:1600])
               if 'Good morning' in body or 'Needs your OK' in body:
                 break
+              inputs=pg.locator('input:visible')
+              for i in range(inputs.count()):
+                try:
+                  if not inputs.nth(i).input_value():
+                    t=inputs.nth(i).get_attribute('type') or ''
+                    inputs.nth(i).fill('sample@example.com' if t=='email' else 'Alex')
+                except Exception as e:
+                  print('input', str(e)[:120])
               if not click(pg, pats):
                 break
               pg.wait_for_timeout(2800)
