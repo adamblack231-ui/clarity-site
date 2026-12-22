@@ -27,18 +27,25 @@ jobs:
             pg.wait_for_timeout(4000)
             print(pg.inner_text('body')[:3000])
             pg.screenshot(path='assets/demo-landing.png')
-            for pat in [r'Explore.*sample', r'sample family', r'Try.*demo', r'Explore', r'Demo']:
+            for pat in [r'Load a sample week', r'Explore.*sample', r'sample', r'Explore', r'Demo']:
               loc=pg.get_by_text(re.compile(pat, re.I))
               if loc.count():
                 print('clicking', pat)
                 loc.first.scroll_into_view_if_needed(); loc.first.click(); break
             pg.wait_for_timeout(6000)
-            print('AFTER', pg.inner_text('body')[:3000])
+            print('AFTER', pg.inner_text('body')[:4000])
             pg.screenshot(path='assets/demo-today.png')
-            for name in ['Week','Calendar','Inbox','Family']:
-              loc=pg.get_by_role('button', name=name)
-              if loc.count():
-                loc.first.click(); pg.wait_for_timeout(2500)
+            for name in ['Week','Calendar','Inbox','Family','Today']:
+              clicked=False
+              for loc in [pg.get_by_role('button', name=name), pg.get_by_text(name, exact=True)]:
+                if loc.count():
+                  try:
+                    loc.last.click(timeout=5000); clicked=True; break
+                  except Exception as e:
+                    print(name, e)
+              print(name, 'clicked', clicked)
+              if clicked:
+                pg.wait_for_timeout(2500)
                 pg.screenshot(path=f'assets/demo-{name.lower()}.png')
             b.close()
           PY
