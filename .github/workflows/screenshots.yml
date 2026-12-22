@@ -20,24 +20,31 @@ jobs:
           import re
           from playwright.sync_api import sync_playwright
           URL='https://clarity-web-702806309705.europe-west1.run.app/'
+          def click(pg, pats):
+            for pat in pats:
+              loc=pg.get_by_text(re.compile(pat, re.I))
+              if loc.count():
+                print('clicking', pat, loc.first.inner_text()[:80])
+                loc.first.scroll_into_view_if_needed(); loc.first.click(); return True
+            return False
           with sync_playwright() as p:
             b=p.chromium.launch()
             pg=b.new_page(viewport={'width':540,'height':1170}, device_scale_factor=2, is_mobile=True, has_touch=True)
             pg.goto(URL, wait_until='networkidle', timeout=60000)
             pg.wait_for_timeout(4000)
-            print(pg.inner_text('body')[:3000])
             pg.screenshot(path='assets/demo-landing.png')
-            for pat in [r'Load a sample week', r'Explore.*sample', r'sample', r'Explore', r'Demo']:
-              loc=pg.get_by_text(re.compile(pat, re.I))
-              if loc.count():
-                print('clicking', pat)
-                loc.first.scroll_into_view_if_needed(); loc.first.click(); break
-            pg.wait_for_timeout(6000)
+            for step in range(6):
+              print('STEP', step, pg.inner_text('body')[:2500])
+              if 'Good morning' in pg.inner_text('body') or 'Needs your OK' in pg.inner_text('body'):
+                break
+              if not click(pg, [r'Load a sample week', r'sample', r'Set up our family', r'Get started', r'Continue', r'Skip', r'Explore']):
+                break
+              pg.wait_for_timeout(3500)
             print('AFTER', pg.inner_text('body')[:4000])
             pg.screenshot(path='assets/demo-today.png')
             for name in ['Week','Calendar','Inbox','Family','Today']:
               clicked=False
-              for loc in [pg.get_by_role('button', name=name), pg.get_by_text(name, exact=True)]:
+              for loc in [pg.get_by_role('button', name=name, exact=True), pg.get_by_text(name, exact=True)]:
                 if loc.count():
                   try:
                     loc.last.click(timeout=5000); clicked=True; break
